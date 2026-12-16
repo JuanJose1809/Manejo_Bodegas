@@ -72,7 +72,7 @@
 
         /* Estilos del Modal Paso a Paso */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-card { background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 350px; text-align: center; }
+        .modal-card { background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 350px; max-height: 95vh; overflow-y: auto; box-sizing: border-box; text-align: center; }
         .paso-container { display: none; text-align: left; }
         .paso-container.activo { display: block; }
         .paso-container label { font-weight: bold; font-size: 14px; margin-bottom: 5px; display: block; }
@@ -83,7 +83,23 @@
         .btn-sig { background-color: #007bff; }
         .btn-guardar { background-color: #28a745; display: none; }
         .btn-cancelar { background-color: #6c757d; }
-        .mensaje-exito { display: none; color: #28a745; font-weight: bold; padding: 20px; }
+        .modal-botones button:disabled { opacity: 0.7; cursor: wait; }
+        .error-msg { display: none; color: #dc3545; font-size: 13px; margin-top: 12px; }
+        .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .filtros label { font-size: 13px; font-weight: bold; color: #555; }
+        .filtros input { display: block; margin-top: 5px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        .filtros button { padding: 9px 14px; border: 1px solid #007bff; border-radius: 4px; background: white; color: #007bff; font-weight: bold; cursor: pointer; }
+        .filtros button:hover { background: #007bff; color: white; }
+        .resumen { margin-top: 12px; font-size: 14px; color: #333; line-height: 1.6; }
+        .resumen.mal { color: #dc3545; font-weight: bold; }
+        .ultima-actualizacion { font-size: 12px; color: #cfd8dc; text-align: center; margin-bottom: 15px; }
+        .form-salida { text-align: left; }
+        .form-salida label { font-weight: bold; font-size: 14px; display: block; margin-bottom: 12px; }
+        .form-salida input { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        .disponible { font-size: 13px; color: #555; margin: 0 0 15px; }
+        .disponible.mal { color: #b35c00; font-weight: bold; }
+        .estado-tabla { text-align: center; color: #666; padding: 30px; }
+        .aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #28a745; color: white; font-weight: bold; padding: 12px 20px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: none; z-index: 1200; }
         .step-indicador { font-size: 12px; color: #007bff; font-weight: bold; margin-bottom: 15px; }
 
         /* Reglas Responsive para Celular */
@@ -121,11 +137,22 @@
         </div>
         <div>
             <div class="info-bodega">Toneladas en Bodega:<span id="totalBodega">Calculando...</span></div>
-            <a href="index.html" class="btn-logout">Cerrar Sesión</a>
+            <div class="ultima-actualizacion" id="ultimaActualizacion"></div>
+            <a class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión</a>
         </div>
     </div>
 
     <div class="main-content">
+        <!-- FILTRO POR FECHAS: se aplica a recepciones y despachos -->
+        <div class="filtros">
+            <label>Desde <input type="date" id="filtroDesde" onchange="pintarTodo()"></label>
+            <label>Hasta (vacío = hoy) <input type="date" id="filtroHasta" onchange="pintarTodo()"></label>
+            <button onclick="filtrarHoy()">Hoy</button>
+            <button onclick="filtrarEsteMes()">Este mes</button>
+            <button onclick="filtrar('', '')">Ver todo</button>
+        </div>
+        <div class="resumen" id="resumen"></div>
+
         <!-- VISTA DE RECEPCIONES -->
         <div id="vista-recepcion" class="vista-tabla activa">
             <h1>Gestión de Recepciones</h1>
@@ -135,7 +162,7 @@
                         <tr><th>Serial</th><th>Fecha</th><th>Proveedor</th><th>Conductor</th><th>N° Cond.</th><th>Placa</th><th>Toneladas</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
-                        <!-- Datos dinámicos desde Render -->
+                        <tr><td colspan="8" class="estado-tabla">Cargando datos...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -144,14 +171,14 @@
         <!-- VISTA DE DESPACHOS -->
         <div id="vista-despacho" class="vista-tabla">
             <h1>Gestión de Despachos</h1>
-            <button class="btn-agregar" onclick="window.location.href='despacho.html'">+ Agregar Despacho</button>
+            <button class="btn-agregar" onclick="abrirSalida()">+ Agregar Salida</button>
             <div class="table-responsive">
                 <table>
                     <thead>
                         <tr><th>Serial</th><th>Fecha</th><th>Cliente</th><th>Chofer</th><th>Ciudad Destino</th><th>Lote</th><th>Toneladas</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
-                        <!-- Datos dinámicos desde Render -->
+                        <tr><td colspan="8" class="estado-tabla">Cargando datos...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -179,16 +206,71 @@
                     <button class="btn-guardar" id="btnGuar" onclick="guardarDatos()">Guardar</button>
                 </div>
             </div>
-            <div id="mensajeExito" class="mensaje-exito">✅ Proceso completado con éxito.</div>
+            <div id="errorModal" class="error-msg"></div>
         </div>
     </div>
 
-    <script>
-        const API_URL = 'https://api-bodega-dax6.onrender.com/api';
+    <!-- REGISTRAR UNA SALIDA SIN SALIR DEL PANEL -->
+    <div class="modal-overlay" id="modalSalida">
+        <form class="modal-card form-salida" id="formSalida">
+            <h3>Registrar Salida</h3>
+            <label>Fecha de Despacho <input type="date" name="fechaDespacho" required></label>
+            <label>Cliente de Destino <input type="text" name="clienteDestino" maxlength="50" required></label>
+            <label>Nombre del Chofer <input type="text" name="nombreConductor" maxlength="50" required></label>
+            <label>Ciudad de Destino <input type="text" name="ciudadDestino" maxlength="50" required></label>
+            <label>Número de Lote <input type="text" name="lote" maxlength="30" required></label>
+            <label>Toneladas <input type="number" name="toneladas" step="0.01" min="0.01" required oninput="revisarDisponible()"></label>
+            <p class="disponible" id="disponible"></p>
+            <div class="modal-botones">
+                <button type="button" class="btn-cancelar" onclick="cerrarSalida()">Cancelar</button>
+                <button type="submit" class="btn-sig">Guardar</button>
+            </div>
+            <div id="errorSalida" class="error-msg"></div>
+        </form>
+    </div>
 
+    <div class="aviso" id="aviso"></div>
+
+    <script src="api.js"></script>
+    <script>
+        exigirSesion();
+
+        // Qué campos tiene cada tipo de registro. La tabla y el asistente salen de aquí,
+        // así que agregar un campo nuevo es agregar una línea.
+        const TIPOS = {
+            recepcion: {
+                ruta: '/recepciones', id: 'idRecepcion', fecha: 'fechaEnvio', toneladas: 'toneladasEnviadas', prefijo: 'REC', titulo: 'Modificar Recepción',
+                campos: [
+                    { nombre: 'fechaEnvio', etiqueta: 'Fecha' },
+                    { nombre: 'nombreProveedor', etiqueta: 'Proveedor', maximo: 120 },
+                    { nombre: 'nombreConductor', etiqueta: 'Nombre Conductor', maximo: 50 },
+                    { nombre: 'numeroConductor', etiqueta: 'Número Conductor', maximo: 15 },
+                    { nombre: 'placaConductor', etiqueta: 'Placa', maximo: 6 },
+                    { nombre: 'toneladasEnviadas', etiqueta: 'Toneladas' }
+                ]
+            },
+            despacho: {
+                ruta: '/despachos', id: 'idDespacho', fecha: 'fechaDespacho', toneladas: 'toneladas', prefijo: 'DES', titulo: 'Modificar Despacho',
+                campos: [
+                    { nombre: 'fechaDespacho', etiqueta: 'Fecha' },
+                    { nombre: 'clienteDestino', etiqueta: 'Cliente Destino', maximo: 50 },
+                    { nombre: 'nombreConductor', etiqueta: 'Chofer', maximo: 50 },
+                    { nombre: 'ciudadDestino', etiqueta: 'Ciudad Destino', maximo: 50 },
+                    { nombre: 'lote', etiqueta: 'Lote', maximo: 30 },
+                    { nombre: 'toneladas', etiqueta: 'Toneladas' }
+                ]
+            }
+        };
+        const CADA_CUANTO_REFRESCAR = 10000;
+
+        // Copia en memoria de lo que hay en la base. La pantalla siempre se pinta desde aquí.
+        const datos = { recepcion: [], despacho: [] };
+        let cambiosGuardados = 0;
+
+        const totalPasos = 7;
         let pasoActual = 1;
-        let totalPasos = 7;
-        let modoActual = ''; 
+        let modoActual = '';
+        let idActual = null;
 
         function toggleSidebar() {
             document.getElementById('sidebarMenu').classList.toggle('desplegado');
@@ -213,54 +295,38 @@
             }
         }
 
-        function abrirModificacion(modo, id, fecha, dato3, dato4, dato5, dato6, dato7) {
-            modoActual = modo;
-            pasoActual = 1;
-            totalPasos = 7;
-            document.getElementById('formPasos').style.display = 'block';
-            document.getElementById('mensajeExito').style.display = 'none';
+        function serialDe(modo, id) {
+            return `${TIPOS[modo].prefijo}-${id.toString().padStart(3, '0')}`;
+        }
 
-            if(modo === 'recepcion') {
-                document.getElementById('tituloWizard').innerText = "Modificar Recepción";
-                document.getElementById('lbl-1').innerText = "ID / Serial";
-                document.getElementById('inp-1').value = `REC-${id.toString().padStart(3, '0')}`;
-                
-                document.getElementById('lbl-2').innerText = "Fecha";
-                document.getElementById('inp-2').value = fecha;
-                document.getElementById('lbl-3').innerText = "Proveedor";
-                document.getElementById('inp-3').value = dato3;
-                document.getElementById('lbl-4').innerText = "Nombre Conductor";
-                document.getElementById('inp-4').value = dato4;
-                document.getElementById('lbl-5').innerText = "Número Conductor";
-                document.getElementById('inp-5').value = dato5;
-                document.getElementById('lbl-6').innerText = "Placa";
-                document.getElementById('inp-6').value = dato6;
-                document.getElementById('lbl-7').innerText = "Toneladas";
-                document.getElementById('inp-7').value = dato7;
-            } else {
-                document.getElementById('tituloWizard').innerText = "Modificar Despacho";
-                document.getElementById('lbl-1').innerText = "ID / Serial";
-                document.getElementById('inp-1').value = `DES-${id.toString().padStart(3, '0')}`;
-                
-                document.getElementById('lbl-2').innerText = "Fecha";
-                document.getElementById('inp-2').value = fecha;
-                document.getElementById('lbl-3').innerText = "Cliente Destino";
-                document.getElementById('inp-3').value = dato3;
-                document.getElementById('lbl-4').innerText = "Chofer";
-                document.getElementById('inp-4').value = dato4;
-                document.getElementById('lbl-5').innerText = "Ciudad Destino";
-                document.getElementById('inp-5').value = dato5;
-                document.getElementById('lbl-6').innerText = "Lote";
-                document.getElementById('inp-6').value = dato6;
-                document.getElementById('lbl-7').innerText = "Toneladas";
-                document.getElementById('inp-7').value = dato7;
-            }
+        function abrirModificacion(modo, registro) {
+            const tipo = TIPOS[modo];
+            modoActual = modo;
+            idActual = registro[tipo.id];
+            pasoActual = 1;
+            mostrarError('');
+
+            document.getElementById('tituloWizard').innerText = tipo.titulo;
+            document.getElementById('lbl-1').innerText = 'ID / Serial';
+            document.getElementById('inp-1').value = serialDe(modo, idActual);
+
+            tipo.campos.forEach((campo, i) => {
+                const input = document.getElementById(`inp-${i + 2}`);
+                document.getElementById(`lbl-${i + 2}`).innerText = campo.etiqueta;
+                input.maxLength = campo.maximo ?? 20;
+                input.value = registro[campo.nombre];
+            });
 
             document.getElementById('modalWizard').style.display = 'flex';
             actualizarVistaModal();
         }
 
         function siguientePaso() { 
+            if (pasoActual > 1 && !document.getElementById(`inp-${pasoActual}`).value.trim()) {
+                mostrarError('Este dato es obligatorio.');
+                return;
+            }
+            mostrarError('');
             if(pasoActual < totalPasos) { pasoActual++; actualizarVistaModal(); } 
         }
 
@@ -273,132 +339,269 @@
         }
 
         async function guardarDatos() {
-            const serial = document.getElementById('inp-1').value;
-            const idRegistro = parseInt(serial.split('-')[1]);
-            
-            let cuerpoDatos = {};
-            if(modoActual === 'recepcion') {
-                cuerpoDatos = {
-                    fechaEnvio: document.getElementById('inp-2').value,
-                    nombreProveedor: document.getElementById('inp-3').value,
-                    nombreConductor: document.getElementById('inp-4').value,
-                    numeroConductor: document.getElementById('inp-5').value,
-                    placaConductor: document.getElementById('inp-6').value,
-                    toneladasEnviadas: parseFloat(document.getElementById('inp-7').value)
-                };
-            } else {
-                cuerpoDatos = {
-                    fechaDespacho: document.getElementById('inp-2').value,
-                    clienteDestino: document.getElementById('inp-3').value,
-                    nombreConductor: document.getElementById('inp-4').value,
-                    ciudadDestino: document.getElementById('inp-5').value,
-                    lote: document.getElementById('inp-6').value,
-                    toneladas: parseFloat(document.getElementById('inp-7').value)
-                };
+            const modo = modoActual;
+            const tipo = TIPOS[modo];
+            const cambios = {};
+            tipo.campos.forEach((campo, i) => {
+                cambios[campo.nombre] = document.getElementById(`inp-${i + 2}`).value.trim();
+            });
+
+            const campoToneladas = tipo.toneladas;
+            const toneladas = Number(cambios[campoToneladas].replace(',', '.'));
+            if (!(toneladas > 0)) {
+                mostrarError('Escribe las toneladas como un número mayor que 0. Ej: 12.5');
+                return;
             }
+            cambios[campoToneladas] = toneladas;
 
-            const url = `${API_URL}/${modoActual === 'recepcion' ? 'recepciones' : 'despachos'}/${idRegistro}`;
-
+            mostrarError('');
             try {
-                const respuesta = await fetch(url, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(cuerpoDatos) 
-                });
+                const actualizado = await conBotonOcupado(document.getElementById('btnGuar'),
+                    () => pedir(`${tipo.ruta}/${idActual}`, 'PUT', cambios));
 
-                if (respuesta.ok) {
-                    document.getElementById('formPasos').style.display = 'none';
-                    document.getElementById('mensajeExito').style.display = 'block';
-                    setTimeout(() => window.location.reload(), 1500);
-                } else {
-                    alert('Error al intentar modificar el registro.');
-                }
+                // El servidor devuelve el registro ya guardado: lo cambiamos en memoria
+                // y repintamos, sin recargar la página ni volver a pedir las listas.
+                const posicion = datos[modo].findIndex(r => r[tipo.id] === actualizado[tipo.id]);
+                datos[modo][posicion] = actualizado;
+                cambiosGuardados++;
+                pintarTodo();
+                cerrarModal();
+                avisarGuardado(modo, actualizado, '✅ Cambio guardado');
             } catch (error) {
-                console.error("Error:", error);
-                alert('No se pudo conectar con el servidor.');
+                mostrarError(error.message);
             }
+        }
+
+        // ---------- Registrar una salida ----------
+
+        function abrirSalida() {
+            const formulario = document.getElementById('formSalida');
+            formulario.reset();
+            formulario.elements.fechaDespacho.value = hoy();
+            document.getElementById('errorSalida').style.display = 'none';
+            revisarDisponible();
+            document.getElementById('modalSalida').style.display = 'flex';
+            formulario.elements.clienteDestino.focus();
+        }
+
+        function cerrarSalida() {
+            document.getElementById('modalSalida').style.display = 'none';
+        }
+
+        // Avisa si la salida es mayor que lo que hay, pero no la bloquea:
+        // puede faltar por registrar una recepción.
+        function revisarDisponible() {
+            const pedidas = Number(document.getElementById('formSalida').elements.toneladas.value);
+            const disponibles = toneladasEnBodega();
+            const superado = pedidas > disponibles;
+            const texto = document.getElementById('disponible');
+            texto.innerText = `Disponible en bodega: ${disponibles.toFixed(2)} Ton.`
+                + (superado ? ' Esta salida supera lo disponible, revisa la cantidad.' : '');
+            texto.classList.toggle('mal', superado);
+        }
+
+        document.getElementById('formSalida').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const salida = Object.fromEntries(new FormData(this));
+            for (const campo in salida) salida[campo] = salida[campo].trim();
+            salida.toneladas = Number(salida.toneladas);
+
+            const errorDiv = document.getElementById('errorSalida');
+            errorDiv.style.display = 'none';
+            try {
+                const guardada = await conBotonOcupado(this.querySelector('[type=submit]'),
+                    () => pedir('/despachos', 'POST', salida));
+                datos.despacho.push(guardada);
+                cambiosGuardados++;
+                pintarTodo();
+                cerrarSalida();
+                avisarGuardado('despacho', guardada, '✅ Salida registrada');
+            } catch (error) {
+                errorDiv.innerText = error.message;
+                errorDiv.style.display = 'block';
+            }
+        });
+
+        // ---------- Filtro por fechas ----------
+
+        // Fecha local en formato 2026-12-16. No se usa toISOString() porque da la hora de Londres:
+        // en Colombia, después de las 7 p. m. devolvería el día siguiente.
+        function hoy() {
+            const f = new Date();
+            return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+        }
+
+        function filtrar(desde, hasta) {
+            document.getElementById('filtroDesde').value = desde;
+            document.getElementById('filtroHasta').value = hasta;
+            pintarTodo();
+        }
+
+        function filtrarHoy() { filtrar(hoy(), hoy()); }
+
+        function filtrarEsteMes() { filtrar(hoy().slice(0, 8) + '01', ''); }
+
+        // Devuelve null cuando no hay ningún filtro puesto
+        function rangoElegido() {
+            const desde = document.getElementById('filtroDesde').value;
+            const hasta = document.getElementById('filtroHasta').value;
+            if (!desde && !hasta) return null;
+            return { desde, hasta: hasta || hoy() };
+        }
+
+        // Las fechas año-mes-día se pueden comparar como texto: el orden alfabético es el cronológico
+        function dentroDelRango(modo, registro) {
+            const rango = rangoElegido();
+            const fecha = registro[TIPOS[modo].fecha];
+            return !rango || (fecha >= rango.desde && fecha <= rango.hasta);
+        }
+
+        // Los registros que se ven en pantalla, del más reciente al más antiguo
+        function registrosVisibles(modo) {
+            const { fecha, id } = TIPOS[modo];
+            return datos[modo]
+                .filter(r => dentroDelRango(modo, r))
+                .sort((a, b) => b[fecha].localeCompare(a[fecha]) || b[id] - a[id]);
+        }
+
+        function sumarToneladas(modo, registros) {
+            return registros.reduce((suma, r) => suma + r[TIPOS[modo].toneladas], 0);
+        }
+
+        // Lo que hay ahora en la bodega. Usa todos los registros: el filtro de fechas no lo cambia.
+        function toneladasEnBodega() {
+            return sumarToneladas('recepcion', datos.recepcion) - sumarToneladas('despacho', datos.despacho);
+        }
+
+        function pintarResumen() {
+            const div = document.getElementById('resumen');
+            const rango = rangoElegido();
+            const alReves = rango !== null && rango.desde > rango.hasta;
+            div.classList.toggle('mal', alReves);
+            if (alReves) {
+                div.innerText = 'La fecha "Desde" es posterior a la fecha "Hasta". Corrígelas para ver registros.';
+                return;
+            }
+
+            const entradas = registrosVisibles('recepcion');
+            const salidas = registrosVisibles('despacho');
+            const bonita = fecha => fecha.split('-').reverse().join('/');
+            let periodo = 'Todos los registros';
+            if (rango) periodo = (rango.desde ? `Del ${bonita(rango.desde)} al ` : 'Hasta el ') + bonita(rango.hasta);
+            div.innerText = `${periodo}: entraron ${sumarToneladas('recepcion', entradas).toFixed(2)} Ton (recepciones: ${entradas.length})`
+                + ` y salieron ${sumarToneladas('despacho', salidas).toFixed(2)} Ton (despachos: ${salidas.length}).`;
         }
 
         function cerrarModal() { 
             document.getElementById('modalWizard').style.display = 'none'; 
         }
 
-        async function cargarRecepcionesReales() {
-            try {
-                const respuesta = await fetch(`${API_URL}/recepciones`);
-                const datos = await respuesta.json();
-                const tbody = document.querySelector('#vista-recepcion table tbody');
-                tbody.innerHTML = '';
-                
-                datos.forEach((recepcion, index) => {
-                    const serial = `REC-${(index + 1).toString().padStart(3, '0')}`;
-                    const fila = `<tr>
-                        <td>${serial}</td>
-                        <td>${recepcion.fechaEnvio}</td>
-                        <td>${recepcion.nombreProveedor}</td>
-                        <td>${recepcion.nombreConductor}</td>
-                        <td>${recepcion.numeroConductor}</td>
-                        <td>${recepcion.placaConductor}</td>
-                        <td>${recepcion.toneladasEnviadas}</td>
-                        <td><button class="btn-modificar" onclick="abrirModificacion('recepcion', ${recepcion.idRecepcion}, '${recepcion.fechaEnvio}', '${recepcion.nombreProveedor}', '${recepcion.nombreConductor}', '${recepcion.numeroConductor}', '${recepcion.placaConductor}', ${recepcion.toneladasEnviadas})">Modificar</button></td>
-                    </tr>`;
-                    tbody.innerHTML += fila;
-                });
-            } catch (error) {
-                console.error("Error cargando recepciones:", error);
+        function mostrarError(mensaje) {
+            const div = document.getElementById('errorModal');
+            div.innerText = mensaje;
+            div.style.display = mensaje ? 'block' : 'none';
+        }
+
+        function mostrarAviso(mensaje) {
+            const div = document.getElementById('aviso');
+            div.innerText = mensaje;
+            div.style.display = 'block';
+            clearTimeout(mostrarAviso.reloj);
+            mostrarAviso.reloj = setTimeout(() => { div.style.display = 'none'; }, 2500);
+        }
+
+        // Si el filtro esconde lo que se acaba de guardar, lo dice para que nadie lo registre dos veces
+        function avisarGuardado(modo, registro, mensaje) {
+            mostrarAviso(dentroDelRango(modo, registro) ? mensaje : `${mensaje} (el filtro de fechas no lo muestra)`);
+        }
+
+        // Crea las filas con textContent: lo que escriba un proveedor se muestra como texto, nunca como código
+        function pintarTabla(modo) {
+            const tipo = TIPOS[modo];
+            const filas = registrosVisibles(modo).map(registro => {
+                const fila = document.createElement('tr');
+                const valores = [serialDe(modo, registro[tipo.id]), ...tipo.campos.map(c => registro[c.nombre])];
+                valores.forEach(valor => { fila.insertCell().textContent = valor; });
+
+                const boton = document.createElement('button');
+                boton.className = 'btn-modificar';
+                boton.textContent = 'Modificar';
+                boton.addEventListener('click', () => abrirModificacion(modo, registro));
+                fila.insertCell().append(boton);
+                return fila;
+            });
+            if (filas.length === 0) filas.push(filaDeEstado(rangoElegido() ? 'No hay registros en esas fechas.' : 'Todavía no hay registros.'));
+            document.querySelector(`#vista-${modo} tbody`).replaceChildren(...filas);
+        }
+
+        function filaDeEstado(mensaje) {
+            const fila = document.createElement('tr');
+            const celda = fila.insertCell();
+            celda.colSpan = 8;
+            celda.className = 'estado-tabla';
+            celda.textContent = mensaje;
+            return fila;
+        }
+
+        function mostrarEstadoEnTablas(mensaje) {
+            for (const modo in TIPOS) {
+                document.querySelector(`#vista-${modo} tbody`).replaceChildren(filaDeEstado(mensaje));
             }
         }
 
-        async function cargarDespachosReales() {
+        function pintarTodo() {
+            pintarTabla('recepcion');
+            pintarTabla('despacho');
+            pintarResumen();
+            document.getElementById('totalBodega').innerText = toneladasEnBodega().toFixed(2) + ' Ton';
+        }
+
+        let versionPintada = null;
+
+        // Pide las dos listas a la vez. El total se calcula con esos mismos datos.
+        async function cargarDatos() {
+            const cambiosAlEmpezar = cambiosGuardados;
+            const [recepciones, despachos] = await Promise.all([pedir('/recepciones'), pedir('/despachos')]);
+            // Si se guardó algo mientras llegaba la respuesta, esta ya es vieja: se ignora
+            if (cambiosAlEmpezar !== cambiosGuardados) return;
+            datos.recepcion = recepciones;
+            datos.despacho = despachos;
+
+            // Solo se repinta si algo cambió (o si cambió el día, por el filtro "hasta hoy")
+            const version = JSON.stringify([recepciones, despachos, hoy()]);
+            if (version !== versionPintada) pintarTodo();
+            versionPintada = version;
+        }
+
+        let sinConexion = false;
+        function mostrarHora(texto, fallo = false) {
+            // Mientras siga fallando se conserva la hora del primer fallo
+            if (fallo && sinConexion) return;
+            sinConexion = fallo;
+            document.getElementById('ultimaActualizacion').innerText = texto + new Date().toLocaleTimeString('es-CO');
+        }
+
+        let yaCargo = false;
+        async function refrescar() {
+            if (document.hidden) return;
             try {
-                const respuesta = await fetch(`${API_URL}/despachos`);
-                const datos = await respuesta.json();
-                const tbody = document.querySelector('#vista-despacho table tbody');
-                tbody.innerHTML = '';
-                
-                datos.forEach((despacho, index) => {
-                    const serial = `DES-${(index + 1).toString().padStart(3, '0')}`;
-                    const fila = `<tr>
-                        <td>${serial}</td>
-                        <td>${despacho.fechaDespacho}</td>
-                        <td>${despacho.clienteDestino}</td>
-                        <td>${despacho.nombreConductor}</td>
-                        <td>${despacho.ciudadDestino}</td>
-                        <td>${despacho.lote}</td>
-                        <td>${despacho.toneladas}</td>
-                        <td><button class="btn-modificar" onclick="abrirModificacion('despacho', ${despacho.idDespacho}, '${despacho.fechaDespacho}', '${despacho.clienteDestino}', '${despacho.nombreConductor}', '${despacho.ciudadDestino}', '${despacho.lote}', ${despacho.toneladas})">Modificar</button></td>
-                    </tr>`;
-                    tbody.innerHTML += fila;
-                });
+                await cargarDatos();
+                yaCargo = true;
+                mostrarHora('Actualizado a las ');
             } catch (error) {
-                console.error("Error cargando despachos:", error);
+                // Si ya hay datos en pantalla se dejan; el próximo refresco lo vuelve a intentar
+                if (!yaCargo) mostrarEstadoEnTablas(error.message);
+                mostrarHora('⚠️ Sin conexión desde las ', true);
             }
         }
 
-        async function actualizarTotalBodega() {
-            try {
-                const resRec = await fetch(`${API_URL}/recepciones`);
-                const recepciones = await resRec.json();
-                const resDes = await fetch(`${API_URL}/despachos`);
-                const despachos = await resDes.json();
-                
-                let totalEntradas = 0;
-                recepciones.forEach(r => totalEntradas += r.toneladasEnviadas);
-                
-                let totalSalidas = 0;
-                despachos.forEach(d => totalSalidas += d.toneladas);
-                
-                let totalActual = totalEntradas - totalSalidas;
-                document.getElementById('totalBodega').innerText = totalActual.toFixed(2) + " Ton";
-            } catch (error) {
-                console.error("Error calculando total:", error);
-            }
-        }
+        document.addEventListener('DOMContentLoaded', async () => {
+            const aviso = setTimeout(() => mostrarEstadoEnTablas('Encendiendo el servidor, puede tardar hasta 1 minuto...'), 4000);
+            await refrescar();
+            clearTimeout(aviso);
 
-        document.addEventListener('DOMContentLoaded', () => {
-            cargarRecepcionesReales();
-            cargarDespachosReales();
-            actualizarTotalBodega();
+            setInterval(refrescar, CADA_CUANTO_REFRESCAR);
+            document.addEventListener('visibilitychange', refrescar);
         });
     </script>
 </body>

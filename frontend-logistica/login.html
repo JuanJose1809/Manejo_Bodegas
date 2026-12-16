@@ -68,6 +68,7 @@
         .volver:hover {
             text-decoration: underline;
         }
+        button:disabled { opacity: 0.7; cursor: wait; }
         /* Estilo para mensajes de error limpios sin alertas molestas */
         .error-msg {
             color: #dc3545;
@@ -95,20 +96,23 @@
         <a href="index.html" class="volver">← Volver al inicio</a>
     </div>
 
+    <script src="api.js"></script>
     <script>
-        document.getElementById('formLogin').addEventListener('submit', function(event) {
+        document.getElementById('formLogin').addEventListener('submit', async function(event) {
             event.preventDefault();
-            
-            const user = document.getElementById('usuario').value;
-            const pass = document.getElementById('contrasena').value;
             const errorDiv = document.getElementById('errorMsg');
+            errorDiv.style.display = 'none';
 
-            // Validación de acceso
-            if (user === 'hermana' && pass === '1234') {
-                // Redirección directa y limpia sin alertas de Windows
-                window.location.href = 'dashboard.html'; 
-            } else {
-                // Muestra un texto sutil en lugar de una ventana emergente molesta
+            try {
+                // El usuario y la clave se validan en el servidor, no aquí
+                const sesion = await conBotonOcupado(event.submitter, () => pedir('/login', 'POST', {
+                    usuario: document.getElementById('usuario').value.trim(),
+                    clave: document.getElementById('contrasena').value
+                }));
+                guardarToken(sesion.token);
+                window.location.href = 'dashboard.html';
+            } catch (error) {
+                errorDiv.innerText = error.message;
                 errorDiv.style.display = 'block';
             }
         });

@@ -3,7 +3,10 @@ package com.logistica.transporte.controller;
 import com.logistica.transporte.Model.Despacho;
 import com.logistica.transporte.repository.DespachoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -18,19 +21,22 @@ public class DespachoController {
     // VER todos los despachos
     @GetMapping
     public List<Despacho> listarTodos() {
-        return despachoRepository.findAll();
+        return despachoRepository.findAll(Sort.by("idDespacho"));
     }
 
     // GUARDAR un nuevo despacho
     @PostMapping
     public Despacho guardarDespacho(@RequestBody Despacho nuevoDespacho) {
+        // El ID siempre lo pone la base: si llega uno en el JSON, save() pisaría un registro existente
+        nuevoDespacho.setIdDespacho(null);
         return despachoRepository.save(nuevoDespacho);
     }
 
     // MODIFICAR toneladas en caso de discordancia
     @PutMapping("/{id}")
     public Despacho actualizarDespacho(@PathVariable Long id, @RequestBody Despacho detallesActualizados) {
-        Despacho despachoExistente = despachoRepository.findById(id).orElseThrow();
+        Despacho despachoExistente = despachoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         // Actualizamos todos los campos permitidos
         despachoExistente.setFechaDespacho(detallesActualizados.getFechaDespacho());
