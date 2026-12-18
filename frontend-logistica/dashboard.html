@@ -162,7 +162,7 @@
                         <tr><th>Serial</th><th>Fecha</th><th>Proveedor</th><th>Conductor</th><th>N° Cond.</th><th>Placa</th><th>Toneladas</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td colspan="8" class="estado-tabla">Cargando datos...</td></tr>
+                        <tr><td colspan="10" class="estado-tabla">Cargando datos...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -175,10 +175,10 @@
             <div class="table-responsive">
                 <table>
                     <thead>
-                        <tr><th>Serial</th><th>Fecha</th><th>Cliente</th><th>Chofer</th><th>Ciudad Destino</th><th>Lote</th><th>Toneladas</th><th>Acciones</th></tr>
+                        <tr><th>Serial</th><th>Fecha</th><th>Cliente</th><th>Chofer</th><th>Ciudad Destino</th><th>Lote</th><th>Nº Factura</th><th>Nº Orden</th><th>Toneladas</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td colspan="8" class="estado-tabla">Cargando datos...</td></tr>
+                        <tr><td colspan="10" class="estado-tabla">Cargando datos...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -192,14 +192,8 @@
                 <h3 id="tituloWizard">Asistente</h3>
                 <div class="step-indicador" id="textoPaso">Paso 1</div>
 
-                <div class="paso-container" id="paso-1"><label id="lbl-1">Serial</label><input type="text" id="inp-1" disabled></div>
-                <div class="paso-container" id="paso-2"><label id="lbl-2">Fecha</label><input type="date" id="inp-2"></div>
-                <div class="paso-container" id="paso-3"><label id="lbl-3">Dato 3</label><input type="text" id="inp-3"></div>
-                <div class="paso-container" id="paso-4"><label id="lbl-4">Dato 4</label><input type="text" id="inp-4"></div>
-                <div class="paso-container" id="paso-5"><label id="lbl-5">Dato 5</label><input type="text" id="inp-5"></div>
-                <div class="paso-container" id="paso-6"><label id="lbl-6">Dato 6</label><input type="text" id="inp-6"></div>
-                <div class="paso-container" id="paso-7"><label id="lbl-7">Dato 7</label><input type="text" id="inp-7"></div>
-                
+                <div id="pasos"></div>
+
                 <div class="modal-botones">
                     <button class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
                     <button class="btn-sig" id="btnSig" onclick="siguientePaso()">Siguiente</button>
@@ -219,6 +213,8 @@
             <label>Nombre del Chofer <input type="text" name="nombreConductor" maxlength="50" required></label>
             <label>Ciudad de Destino <input type="text" name="ciudadDestino" maxlength="50" required></label>
             <label>Número de Lote <input type="text" name="lote" maxlength="30" required></label>
+            <label>Nº Factura <input type="text" name="numeroFactura" maxlength="30" required></label>
+            <label>Nº Orden <input type="text" name="numeroOrden" maxlength="30" required></label>
             <label>Toneladas <input type="number" name="toneladas" step="0.01" min="0.01" required oninput="revisarDisponible()"></label>
             <p class="disponible" id="disponible"></p>
             <div class="modal-botones">
@@ -257,6 +253,8 @@
                     { nombre: 'nombreConductor', etiqueta: 'Chofer', maximo: 50 },
                     { nombre: 'ciudadDestino', etiqueta: 'Ciudad Destino', maximo: 50 },
                     { nombre: 'lote', etiqueta: 'Lote', maximo: 30 },
+                    { nombre: 'numeroFactura', etiqueta: 'Nº Factura', maximo: 30 },
+                    { nombre: 'numeroOrden', etiqueta: 'Nº Orden', maximo: 30 },
                     { nombre: 'toneladas', etiqueta: 'Toneladas' }
                 ]
             }
@@ -267,7 +265,7 @@
         const datos = { recepcion: [], despacho: [] };
         let cambiosGuardados = 0;
 
-        const totalPasos = 7;
+        let totalPasos = 0;
         let pasoActual = 1;
         let modoActual = '';
         let idActual = null;
@@ -307,15 +305,25 @@
             mostrarError('');
 
             document.getElementById('tituloWizard').innerText = tipo.titulo;
-            document.getElementById('lbl-1').innerText = 'ID / Serial';
-            document.getElementById('inp-1').value = serialDe(modo, idActual);
-
-            tipo.campos.forEach((campo, i) => {
-                const input = document.getElementById(`inp-${i + 2}`);
-                document.getElementById(`lbl-${i + 2}`).innerText = campo.etiqueta;
-                input.maxLength = campo.maximo ?? 20;
-                input.value = registro[campo.nombre];
-            });
+            // Un paso por campo, más el serial. Así recepciones y despachos pueden tener distinta cantidad de datos.
+            const pasos = [{ etiqueta: 'ID / Serial', valor: serialDe(modo, idActual), soloLectura: true }]
+                .concat(tipo.campos.map(campo => ({ ...campo, valor: registro[campo.nombre] ?? '' })));
+            totalPasos = pasos.length;
+            document.getElementById('pasos').replaceChildren(...pasos.map((paso, i) => {
+                const contenedor = document.createElement('div');
+                contenedor.className = 'paso-container';
+                contenedor.id = `paso-${i + 1}`;
+                const etiqueta = document.createElement('label');
+                etiqueta.textContent = paso.etiqueta;
+                const input = document.createElement('input');
+                input.id = `inp-${i + 1}`;
+                input.type = paso.nombre === tipo.fecha ? 'date' : 'text';
+                input.maxLength = paso.maximo ?? 20;
+                input.disabled = Boolean(paso.soloLectura);
+                input.value = paso.valor;
+                contenedor.append(etiqueta, input);
+                return contenedor;
+            }));
 
             document.getElementById('modalWizard').style.display = 'flex';
             actualizarVistaModal();
@@ -331,7 +339,7 @@
         }
 
         function actualizarVistaModal() {
-            for(let i=1; i<=7; i++) document.getElementById(`paso-${i}`).classList.remove('activo');
+            document.querySelectorAll('.paso-container').forEach(p => p.classList.remove('activo'));
             document.getElementById(`paso-${pasoActual}`).classList.add('activo');
             document.getElementById('textoPaso').innerText = `Paso ${pasoActual} de ${totalPasos}`;
             document.getElementById('btnSig').style.display = pasoActual === totalPasos ? 'none' : 'block';
@@ -537,7 +545,7 @@
         function filaDeEstado(mensaje) {
             const fila = document.createElement('tr');
             const celda = fila.insertCell();
-            celda.colSpan = 8;
+            celda.colSpan = 10;
             celda.className = 'estado-tabla';
             celda.textContent = mensaje;
             return fila;

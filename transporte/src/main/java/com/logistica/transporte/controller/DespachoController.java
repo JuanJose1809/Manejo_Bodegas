@@ -44,6 +44,8 @@ public class DespachoController {
         despachoExistente.setNombreConductor(detallesActualizados.getNombreConductor());
         despachoExistente.setCiudadDestino(detallesActualizados.getCiudadDestino());
         despachoExistente.setLote(detallesActualizados.getLote());
+        despachoExistente.setNumeroFactura(detallesActualizados.getNumeroFactura());
+        despachoExistente.setNumeroOrden(detallesActualizados.getNumeroOrden());
         despachoExistente.setToneladas(detallesActualizados.getToneladas());
 
         return despachoRepository.save(despachoExistente);

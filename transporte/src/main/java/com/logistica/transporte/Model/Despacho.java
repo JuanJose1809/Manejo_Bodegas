@@ -29,6 +29,15 @@ public class Despacho {
     @Column(name = "lote", length = 30, nullable = false)
     private String lote;
 
+    // Sin "nullable = false": los despachos registrados antes de este cambio no tienen estos datos,
+    // y PostgreSQL no deja agregar una columna obligatoria a una tabla que ya tiene filas.
+    // Que sean obligatorios en los despachos nuevos lo controla el formulario.
+    @Column(name = "numero_factura", length = 30)
+    private String numeroFactura;
+
+    @Column(name = "numero_orden", length = 30)
+    private String numeroOrden;
+
     // Constructor vacío
     public Despacho() {
     }
@@ -46,5 +55,9 @@ public class Despacho {
     public void setCiudadDestino(String ciudadDestino) {this.ciudadDestino = ciudadDestino;}
     public String getLote() {return lote;}
     public void setLote(String lote) {this.lote = lote;}
+    public String getNumeroFactura() {return numeroFactura;}
+    public void setNumeroFactura(String numeroFactura) {this.numeroFactura = numeroFactura;}
+    public String getNumeroOrden() {return numeroOrden;}
+    public void setNumeroOrden(String numeroOrden) {this.numeroOrden = numeroOrden;}
 
 }
